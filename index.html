@@ -38,6 +38,7 @@ details{border-top:1px solid var(--line)}details:last-of-type{border-bottom:1px 
 .login{min-height:100vh;display:grid;place-items:center;padding:20px}.login .card{width:100%;max-width:360px;text-align:center}.login .in{margin-top:10px;font-size:16px}
 .toast{position:fixed;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:13px;z-index:9;max-width:88vw}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.mat p,.src,#pk .les div{white-space:pre-line}
 </style>
 </head>
 <body>
@@ -95,16 +96,20 @@ const PH={cau_noi:'“Hôm nay ai đã nói câu gì làm chị chú ý?”',qua
 const collector=()=>{const t=S.M.filter(m=>m.on_date===iso()),a=t.filter(m=>m.kind==='cau_noi').length,b=t.length-a;
   return `<div class="card"><div class="seg">${Object.keys(KN).map(k=>`<button class="${S.mk===k?'on':''}" aria-pressed="${S.mk===k}" onclick="mk('${k}')">${KN[k]}</button>`).join('')}</div>
   <textarea id="add" class="write" aria-label="Nguyên liệu mới" placeholder="${PH[S.mk]}" oninput="localStorage.vn_add=this.value;grow(this)"></textarea>
-  <div class="foot"><span class="mut sm">Mỗi dòng là một nguyên liệu</span><button id="addb" class="btn pri" onclick="addM()">Cất vào kho</button></div></div>
+  <div class="foot"><span class="mut sm">Mỗi lần cất là một nguyên liệu</span><button id="addb" class="btn pri" onclick="addM()">Cất vào kho</button></div></div>
   <div class="goal"><span class="${a>=3?'ok':''}"><b>${a}/3</b> câu nói${a>=3?' ✓':''}</span><span class="${b>=2?'ok':''}"><b>${b}/2</b> quan sát${b>=2?' ✓':''}</span></div>`};
 window.mk=k=>{S.mk=k;const y=scrollY;render();scrollTo(0,y);$('#add').focus()};
-window.addM=async()=>{const ls=$('#add').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!ls.length)return $('#add').focus();
+window.addM=async()=>{const body=$('#add').value.trim();if(!body)return $('#add').focus();
   const b=$('#addb');b.disabled=true;
-  try{const d=ok(await sb.from('vn_material').insert(ls.map(body=>({kind:S.mk,body,on_date:iso()}))).select());S.M=[...d.reverse(),...S.M];LS.vn_add='';const y=scrollY;render();scrollTo(0,y);toast(ls.length>1?`Đã cất ${ls.length} nguyên liệu`:'Đã cất vào kho')}catch{b.disabled=false}};
+  try{const d=ok(await sb.from('vn_material').insert({kind:S.mk,body,on_date:iso()}).select());S.M=[...d,...S.M];LS.vn_add='';const y=scrollY;render();scrollTo(0,y);toast('Đã cất vào kho')}catch{b.disabled=false}};
 const matRow=m=>`<div class="mat"><span class="q ${m.kind==='cau_noi'?'':'s'}" title="${KN[m.kind]}">${m.kind==='cau_noi'?'“':'◉'}</span><div><p>${esc(m.body)}</p><div class="ac"><button onclick="edit({material_id:${m.id}})">Viết từ câu này</button><button onclick="editM(${m.id})">Sửa</button><button onclick="delM(${m.id})">Xoá</button></div></div><button class="star ${m.fav?'on':''}" aria-pressed="${m.fav}" aria-label="Đánh dấu câu đắt" onclick="fav(${m.id})">${m.fav?'★':'☆'}</button></div>`;
 const redraw=()=>{const y=scrollY;render();scrollTo(0,y)};
 window.fav=async id=>{const m=mat(id);ok(await sb.from('vn_material').update({fav:!m.fav}).eq('id',id));m.fav=!m.fav;redraw()};
-window.editM=async id=>{const m=mat(id),v=prompt('Sửa nguyên liệu',m.body)?.trim();if(!v||v===m.body)return;ok(await sb.from('vn_material').update({body:v}).eq('id',id));m.body=v;redraw()};
+window.editM=id=>{const m=mat(id),d=document.createElement('dialog');d.style.cssText='width:min(92vw,560px);border:0;border-radius:16px;padding:16px';
+  d.innerHTML=`<textarea class="write" style="max-height:60vh;overflow:auto" aria-label="Sửa nguyên liệu" oninput="grow(this)">${esc(m.body)}</textarea><div class="foot"><button class="btn">Huỷ</button><button class="btn pri">Lưu</button></div>`;
+  const t=d.querySelector('textarea'),[no,yes]=d.querySelectorAll('button');d.onclose=()=>d.remove();no.onclick=()=>d.close();
+  yes.onclick=async()=>{const v=t.value.trim();if(!v||v===m.body)return d.close();yes.disabled=true;try{ok(await sb.from('vn_material').update({body:v}).eq('id',id));m.body=v;d.close();redraw()}catch{yes.disabled=false}};
+  document.body.append(d);d.showModal();grow(t)};
 window.delM=async id=>{if(!confirm('Xoá nguyên liệu này?'))return;ok(await sb.from('vn_material').delete().eq('id',id));S.M=S.M.filter(m=>m.id!==id);S.D.forEach(d=>{if(d.material_id===id)d.material_id=null});redraw()};
 const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('Đã chép. Chị dán vào bình luận nhé')}catch{prompt('Chép nội dung này:',t)}};
 window.copyDay=(s,tag)=>copy([tag,...S.M.filter(m=>m.on_date===s).reverse().map(m=>m.kind==='cau_noi'&&!/["“”]/.test(m.body)?`"${m.body}"`:m.body)].filter(Boolean).join('\n'));
