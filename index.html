@@ -60,7 +60,7 @@ const url=u=>/^https:\/\//.test(u||'')?esc(u):'';
 const iso=(d=new Date())=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const at=s=>new Date(s+'T12:00'), dm=s=>{const d=at(s);return d.getDate()+'/'+(d.getMonth()+1)};
 const TH=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
-const dayName=s=>s===iso()?'Hôm nay':s===iso(new Date(Date.now()-864e5))?'Hôm qua':TH[at(s).getDay()]+', '+dm(s);
+const dayName=s=>(s===iso()?'Hôm nay':s===iso(new Date(Date.now()-864e5))?'Hôm qua':TH[at(s).getDay()])+', '+dm(s);
 const words=s=>(s.trim().match(/\S+/g)||[]).length;
 const KN={cau_noi:'Câu nói',quan_sat:'Quan sát'}, LK={huong_dan:'Hướng dẫn',nguyen_lieu:'Gom nguyên liệu',cau_truc:'Cấu trúc mới',doc_du_lieu:'Đọc dữ liệu',khac:'Thực hành'};
 const STG=[['Nghĩ cho rõ','Tuần 1–4','Gom câu nói và chi tiết thật'],['Chọn cho trúng','Tuần 5–8','Sắp xếp mạch lạc, lật góc nhìn'],['Nói cho gọn','Tuần 9–12','Đúc kết giọng riêng']];
